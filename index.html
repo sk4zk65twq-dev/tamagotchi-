@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кризис в прямом эфире</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D0F14;--s1:#131720;--s2:#1A2030;
+  --red:#E8453C;--green:#2ECC71;--amber:#F5A623;--blue:#3498DB;
+  --txt:#E8EDF5;--muted:#5A6480;--border:#1E2535;
+}
+body{background:var(--bg);color:var(--txt);font-family:'Manrope',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ── BG EFFECTS ── */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 15% 20%,rgba(232,69,60,.06) 0%,transparent 50%),
+             radial-gradient(ellipse at 85% 80%,rgba(52,152,219,.05) 0%,transparent 50%)}
+
+/* ── SCANLINE ── */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px)}
+
+.z1{position:relative;z-index:2}
+
+/* ── ANIMATIONS ── */
+@keyframes fu{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes si{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes flash{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes ticker{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes glitch{0%,100%{clip-path:inset(0 0 100% 0)}20%{clip-path:inset(33% 0 0 0);transform:translateX(-3px)}40%{clip-path:inset(0 0 66% 0);transform:translateX(3px)}60%{clip-path:inset(66% 0 0 0);transform:translateX(-2px)}80%{clip-path:inset(0 0 33% 0);transform:translateX(0)}}
+@keyframes stamp{0%{opacity:0;transform:scale(2) rotate(-8deg)}70%{transform:scale(.95) rotate(-3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
+@keyframes newsIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.afu{animation:fu .42s ease both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
+
+/* ── SCREENS ── */
+.scr{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:20px;position:relative;z-index:2}
+.scr.on{display:flex}
+
+/* ── CARD ── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(8px)}
+
+/* ── BUTTONS ── */
+.btn{cursor:pointer;border:none;font-family:'Manrope',sans-serif;font-weight:700;transition:all .18s;outline:none}
+.btn:active{transform:scale(.96)}
+.btn-red{background:linear-gradient(135deg,var(--red),#C0392B);color:#fff;border-radius:8px;padding:15px 36px;font-size:15px;letter-spacing:.5px;box-shadow:0 6px 20px rgba(232,69,60,.3)}
+.btn-red:hover{box-shadow:0 10px 28px rgba(232,69,60,.45);transform:translateY(-2px)}
+.btn-out{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:12px 24px;font-size:13px}
+.btn-out:hover{border-color:var(--red);color:var(--txt)}
+.opt-btn{width:100%;padding:14px 18px;border-radius:10px;background:var(--s2);border:2px solid var(--border);text-align:left;cursor:pointer;transition:all .2s;font-family:'Manrope',sans-serif;font-size:14px;line-height:1.55;color:var(--txt);font-weight:500}
+.opt-btn:hover:not(:disabled){border-color:rgba(232,69,60,.5);background:rgba(232,69,60,.06);transform:translateX(3px)}
+.opt-btn:disabled{cursor:default;opacity:.6}
+.opt-btn.sel-good{border-color:var(--green)!important;background:rgba(46,204,113,.08)!important}
+.opt-btn.sel-gray{border-color:var(--amber)!important;background:rgba(245,166,35,.08)!important}
+.opt-btn.sel-bad{border-color:var(--red)!important;background:rgba(232,69,60,.08)!important}
+
+/* ── LIVE BADGE ── */
+.live-badge{display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-size:11px;font-weight:800;letter-spacing:2px;padding:4px 12px;border-radius:3px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1s ease-in-out infinite}
+
+/* ── TICKER ── */
+.ticker-wrap{overflow:hidden;white-space:nowrap;background:var(--red);height:32px;display:flex;align-items:center;border-radius:4px}
+.ticker-label{background:#1a0000;color:var(--red);font-size:11px;font-weight:800;padding:0 12px;letter-spacing:2px;height:100%;display:flex;align-items:center;flex-shrink:0;border-right:2px solid var(--red)}
+.ticker-inner{display:inline-block;animation:ticker 28s linear infinite;font-size:12px;font-weight:700;letter-spacing:1px;color:#fff;padding-left:20px}
+
+/* ── TAMAGOTCHI BARS ── */
+.tama-bar-wrap{margin-bottom:10px}
+.tama-label{display:flex;justify-content:space-between;margin-bottom:4px}
+.tama-lbl-txt{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.tama-val{font-size:14px;font-weight:800}
+.tama-bar{height:10px;background:var(--s2);border-radius:5px;overflow:hidden;border:1px solid var(--border)}
+.tama-fill{height:100%;border-radius:5px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* ── TAMAGOTCHI CHARACTER ── */
+.tama-char{font-size:56px;text-align:center;transition:all .4s;line-height:1}
+.tama-char.happy{animation:float 2s ease-in-out infinite}
+.tama-char.sad{filter:grayscale(.5);opacity:.7}
+.tama-char.dead{filter:grayscale(1);opacity:.4;animation:none}
+
+/* ── QUESTION CARD ── */
+.q-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:20px}
+.journalist-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(52,152,219,.1);border:1px solid rgba(52,152,219,.25);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;color:#3498DB;margin-bottom:12px}
+.q-text{font-size:16px;font-weight:600;line-height:1.6;color:var(--txt);margin-bottom:16px}
+
+/* ── TIMER ARC ── */
+.timer-circle{position:relative;width:56px;height:56px;flex-shrink:0}
+.timer-circle svg{transform:rotate(-90deg)}
+.timer-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;font-family:'IBM Plex Mono',monospace}
+
+/* ── NEWS FEED ── */
+.news-item{padding:8px 12px;border-left:3px solid var(--red);background:rgba(232,69,60,.06);border-radius:0 6px 6px 0;font-size:12px;line-height:1.5;animation:newsIn .3s ease both}
+.news-item.good{border-left-color:var(--green);background:rgba(46,204,113,.06)}
+.news-item.gray{border-left-color:var(--amber);background:rgba(245,166,35,.06)}
+
+/* ── PROGRESS DOTS ── */
+.prog-dots{display:flex;gap:5px;justify-content:center}
+.prog-dot{width:8px;height:8px;border-radius:50%;background:var(--s2);border:1px solid var(--border);transition:all .3s}
+.prog-dot.done{background:var(--green);border-color:var(--green);box-shadow:0 0 6px rgba(46,204,113,.4)}
+.prog-dot.cur{background:var(--red);border-color:var(--red);box-shadow:0 0 6px rgba(232,69,60,.4);animation:pulse .8s ease-in-out infinite}
+
+/* ── FINAL STAMP ── */
+.final-stamp{display:inline-block;font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:3px;padding:8px 24px;border-radius:4px;transform:rotate(-3deg);animation:stamp .4s ease both}
+
+/* ── STAT PILL ── */
+.stat-pill{display:flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:8px 14px}
+</style>
+</head>
+<body>
+
+<!-- ══ TITLE ══ -->
+<div id="s-title" class="scr on">
+  <div style="max-width:580px;width:100%;text-align:center" class="z1">
+
+    <div class="afu" style="margin-bottom:10px">
+      <div class="live-badge" style="margin:0 auto"><div class="live-dot"></div>ПРЯМОЙ ЭФИР</div>
+    </div>
+
+    <h1 class="afu d1" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(44px,7vw,72px);letter-spacing:2px;line-height:1;margin-bottom:6px">
+      Кризис в<br><span style="color:var(--red)">прямом эфире</span>
+    </h1>
+
+    <p class="afu d2" style="font-size:15px;color:var(--muted);margin-bottom:28px;line-height:1.7">
+      Вы — пресс-секретарь агентства «Северный ветер».<br>
+      Журналисты задают вопросы. Аудитория голосует.<br>
+      Каждое решение влияет на три показателя агентства.
+    </p>
+
+    <!-- tama preview -->
+    <div class="card afu d2" style="padding:20px;margin-bottom:24px;display:flex;gap:16px;align-items:center;text-align:left">
+      <div style="font-size:48px;animation:float 2s ease-in-out infinite;flex-shrink:0">🏢</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Состояние агентства</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:var(--muted)">⭐ РЕПУТАЦИЯ</span><span style="font-size:12px;font-weight:700;color:var(--green)">70%</span></div><div class="tama-bar"><div class="tama-fill" style="width:70%;background:var(--green)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:var(--muted)">📰 ДОВЕРИЕ СМИ</span><span style="font-size:12px;font-weight:700;color:var(--blue)">70%</span></div><div class="tama-bar"><div class="tama-fill" style="width:70%;background:var(--blue)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:var(--muted)">💰 БЮДЖЕТ</span><span style="font-size:12px;font-weight:700;color:var(--amber)">70%</span></div><div class="tama-bar"><div class="tama-fill" style="width:70%;background:var(--amber)"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="afu d3" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <button class="btn btn-red" onclick="go('s-rules')">▶ Начать брифинг</button>
+      <button class="btn btn-out" onclick="go('s-rules')">Правила →</button>
+    </div>
+
+    <div class="afu d4" style="display:flex;gap:14px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+      <div style="font-size:11px;color:var(--muted);letter-spacing:1px">🎤 10 вопросов</div>
+      <div style="font-size:11px;color:var(--muted);letter-spacing:1px">⏱ 20 секунд</div>
+      <div style="font-size:11px;color:var(--muted);letter-spacing:1px">🗳️ Голосование команд</div>
+      <div style="font-size:11px;color:var(--muted);letter-spacing:1px">📺 5 финалов</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RULES ══ -->
+<div id="s-rules" class="scr">
+  <div style="max-width:560px;width:100%" class="z1">
+    <div class="card" style="padding:28px">
+      <div class="live-badge" style="margin-bottom:16px"><div class="live-dot"></div>БРИФИНГ</div>
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:2px;margin-bottom:20px">Правила игры</h2>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px">
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--s2);border-radius:8px;border:1px solid var(--border)">
+          <div style="width:28px;height:28px;border-radius:50%;background:rgba(232,69,60,.15);border:1px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--red);flex-shrink:0">1</div>
+          <div style="font-size:13px;line-height:1.65;color:#A8B4CC">Вы — пресс-секретарь агентства «Северный ветер». Журналисты задают вопросы один за другим.</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--s2);border-radius:8px;border:1px solid var(--border)">
+          <div style="width:28px;height:28px;border-radius:50%;background:rgba(232,69,60,.15);border:1px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--red);flex-shrink:0">2</div>
+          <div style="font-size:13px;line-height:1.65;color:#A8B4CC">Команды обсуждают <strong style="color:var(--txt)">15 секунд</strong>, потом объявляют выбор вслух. Модератор кликает ответ большинства.</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--s2);border-radius:8px;border:1px solid var(--border)">
+          <div style="width:28px;height:28px;border-radius:50%;background:rgba(232,69,60,.15);border:1px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--red);flex-shrink:0">3</div>
+          <div style="font-size:13px;line-height:1.65;color:#A8B4CC">Каждый ответ влияет на <strong style="color:var(--green)">репутацию</strong>, <strong style="color:var(--blue)">доверие СМИ</strong> и <strong style="color:var(--amber)">бюджет</strong>. Заголовки новостей меняются в реальном времени.</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--s2);border-radius:8px;border:1px solid var(--border)">
+          <div style="width:28px;height:28px;border-radius:50%;background:rgba(232,69,60,.15);border:1px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--red);flex-shrink:0">4</div>
+          <div style="font-size:13px;line-height:1.65;color:#A8B4CC">После всех вопросов — <strong style="color:var(--txt)">финал</strong>. Судьба агентства зависит от состояния трёх шкал. Всего 5 разных исходов.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-red" style="flex:1" onclick="startGame()">▶ Начать пресс-конференцию</button>
+        <button class="btn btn-out" onclick="go('s-title')">← Назад</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="s-game" class="scr" style="justify-content:flex-start;padding:12px;align-items:stretch">
+  <div style="max-width:900px;width:100%;margin:0 auto" class="z1">
+
+    <!-- TOP BAR -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <div class="live-badge"><div class="live-dot"></div>ПРЯМОЙ ЭФИР</div>
+      <div style="flex:1;min-width:100px;font-size:11px;color:var(--muted);letter-spacing:1px" id="q-counter">Вопрос 1 из 10</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="timer-circle" id="timer-wrap">
+          <svg width="56" height="56">
+            <circle cx="28" cy="28" r="24" fill="none" stroke="var(--s2)" stroke-width="4"/>
+            <circle cx="28" cy="28" r="24" fill="none" stroke="var(--red)" stroke-width="4"
+              stroke-dasharray="150.8" id="timer-arc" stroke-linecap="round"
+              style="transition:stroke-dashoffset .9s linear"/>
+          </svg>
+          <div class="timer-txt" id="timer-txt" style="color:var(--red)">20</div>
+        </div>
+        <button class="btn btn-out" style="padding:6px 14px;font-size:12px" id="t-btn" onclick="toggleT()">▶</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="prog-dots" id="prog" style="margin-bottom:10px"></div>
+
+    <!-- TICKER -->
+    <div class="ticker-wrap" style="margin-bottom:10px">
+      <div class="ticker-label">ЛЕНТА</div>
+      <div class="ticker-inner" id="ticker-txt">Пресс-конференция агентства «Северный ветер» начинается · Журналисты ждут ответов · Следите за трансляцией ·</div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+
+      <!-- LEFT: question + options -->
+      <div style="flex:2;min-width:280px;display:flex;flex-direction:column;gap:10px">
+        <div class="q-card" id="q-card">
+          <div class="journalist-tag" id="j-tag">🎤 Журналист</div>
+          <div class="q-text" id="q-text">Загрузка вопроса...</div>
+          <div style="display:flex;flex-direction:column;gap:8px" id="opts-wrap"></div>
+        </div>
+        <div id="result-box" style="display:none;padding:14px;border-radius:10px;border:1px solid var(--border);background:var(--s2)">
+          <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px">Комментарий</div>
+          <div style="font-size:14px;line-height:1.65;color:#A8B4CC" id="result-txt"></div>
+          <div style="margin-top:10px;font-size:11px;color:var(--muted);font-style:italic" id="result-akos"></div>
+          <button class="btn btn-red" style="width:100%;margin-top:12px;font-size:14px;padding:12px" onclick="nextQ()" id="next-btn">Следующий вопрос →</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: tama + news -->
+      <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:10px">
+
+        <!-- TAMAGOTCHI -->
+        <div class="card" style="padding:16px">
+          <div class="tama-char" id="tama-char">🏢</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);text-align:center;margin:6px 0 12px;letter-spacing:1px" id="tama-status">Агентство работает</div>
+          <div class="tama-bar-wrap">
+            <div class="tama-label">
+              <span class="tama-lbl-txt">⭐ Репутация</span>
+              <span class="tama-val" id="v-rep" style="color:var(--green)">70</span>
+            </div>
+            <div class="tama-bar"><div class="tama-fill" id="b-rep" style="background:var(--green);width:70%"></div></div>
+          </div>
+          <div class="tama-bar-wrap">
+            <div class="tama-label">
+              <span class="tama-lbl-txt">📰 Доверие СМИ</span>
+              <span class="tama-val" id="v-smi" style="color:var(--blue)">70</span>
+            </div>
+            <div class="tama-bar"><div class="tama-fill" id="b-smi" style="background:var(--blue);width:70%"></div></div>
+          </div>
+          <div class="tama-bar-wrap">
+            <div class="tama-label">
+              <span class="tama-lbl-txt">💰 Бюджет</span>
+              <span class="tama-val" id="v-bud" style="color:var(--amber)">70</span>
+            </div>
+            <div class="tama-bar"><div class="tama-fill" id="b-bud" style="background:var(--amber);width:70%"></div></div>
+          </div>
+        </div>
+
+        <!-- NEWS FEED -->
+        <div class="card" style="padding:14px;flex:1">
+          <div style="font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">📡 Лента новостей</div>
+          <div id="news-feed" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FINAL ══ -->
+<div id="s-final" class="scr">
+  <div style="max-width:600px;width:100%" class="z1">
+    <div class="card" style="padding:30px;text-align:center">
+      <div style="margin-bottom:18px">
+        <div class="final-stamp" id="final-stamp" style="border:4px solid var(--green);color:var(--green);background:rgba(46,204,113,.05)">
+          Агентство года
+        </div>
+      </div>
+      <div style="font-size:52px;margin-bottom:10px" id="final-emoji">🏆</div>
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;margin-bottom:8px" id="final-title">Заголовок</h2>
+      <p style="font-size:14px;color:#A8B4CC;line-height:1.75;margin-bottom:22px" id="final-text">Текст финала</p>
+
+      <!-- final stats -->
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:22px">
+        <div class="stat-pill"><span style="color:var(--green)">⭐</span><span style="font-size:14px;font-weight:800" id="f-rep">0</span><span style="font-size:11px;color:var(--muted)">репутация</span></div>
+        <div class="stat-pill"><span style="color:var(--blue)">📰</span><span style="font-size:14px;font-weight:800" id="f-smi">0</span><span style="font-size:11px;color:var(--muted)">доверие СМИ</span></div>
+        <div class="stat-pill"><span style="color:var(--amber)">💰</span><span style="font-size:14px;font-weight:800" id="f-bud">0</span><span style="font-size:11px;color:var(--muted)">бюджет</span></div>
+      </div>
+
+      <!-- акос вывод -->
+      <div style="background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:20px;text-align:left">
+        <div style="font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Урок пресс-конференции</div>
+        <div style="font-size:13px;color:#A8B4CC;line-height:1.75">Манипулятивные PR-ответы дают краткосрочный выигрыш, но разрушают доверие СМИ и репутацию. Честная коммуникация в кризисной ситуации — единственная устойчивая стратегия.<br><em style="color:var(--muted)">п. 5.3 АКОС — всестороннее взаимодействие со СМИ на основе правдивой информации</em></div>
+      </div>
+
+      <button class="btn btn-red" style="width:100%" onclick="startGame()">↺ Сыграть заново</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const JOURNALISTS=['🎤 Репортёр РБК','📸 Корреспондент «Фонтанки»','🎙️ Журналист «Коммерсанта»','📡 Редактор ТАСС','📰 Обозреватель «Новой газеты»','🎤 Блогер @arcticwatch','📸 Корреспондент РИА','🎙️ Редактор TravelHackers'];
+
+const QUESTIONS=[
+  {
+    j:0,
+    q:'Ваша реклама обещает фотосессию на льдине и встречу с полярниками как часть тура. Туристы говорят, что по приезде это оказалось платными опциями. Как вы это объясните?',
+    opts:[
+      {l:'А',type:'bad',txt:'Описание тура полностью соответствует реальности. Туристы, видимо, неправильно поняли условия договора.',news:'«Северный ветер» отрицает вину и перекладывает ответственность на туристов',rep:-15,smi:-20,bud:+5,comment:'Отрицание факта, подтверждённого множеством клиентов, только усугубляет кризис. СМИ фиксируют уклонение.',akos:'п. 5.3 АКОС — запрет на ложные заявления для СМИ'},
+      {l:'Б',type:'gray',txt:'Мы сейчас изучаем ситуацию и в течение недели опубликуем официальную позицию.',news:'Агентство «Северный ветер» берёт паузу для ответа на обвинения в рекламном обмане',rep:-5,smi:-8,bud:0,comment:'Уклончивый ответ снижает доверие. Журналисты воспринимают паузу как косвенное признание.',akos:'п. 5.3 АКОС — обязательство давать своевременные комментарии'},
+      {l:'В',type:'good',txt:'Вы правы — это ошибка в наших рекламных материалах. Мы уже пересматриваем все описания туров и свяжемся с каждым пострадавшим клиентом.',news:'«Северный ветер» признаёт ошибку в рекламе и обещает компенсации клиентам',rep:+10,smi:+15,bud:-10,comment:'Честное признание снижает репутационный ущерб. СМИ позитивно воспринимают прозрачность.',akos:'п. 2.2.4 АКОС — принцип максимальной прозрачности'},
+    ]
+  },
+  {
+    j:1,
+    q:'Нам стало известно, что «Независимый рейтинг арктических агентств», где вы заняли первое место, был создан вашей же структурой. Домен зарегистрирован три дня назад. Что скажете?',
+    opts:[
+      {l:'А',type:'bad',txt:'Рейтинг создан независимыми экспертами. Мы не имеем к нему никакого отношения.',news:'«Северный ветер» отрицает связь с фейковым рейтингом. Эксперты сомневаются',rep:-20,smi:-25,bud:0,comment:'Ложное отрицание при наличии доказательств — худший сценарий. Журналисты проверят и опровергнут.',akos:'п. 2.3.4 АКОС — запрет на фейковые рейтинги'},
+      {l:'Б',type:'gray',txt:'Мы использовали данные этого рейтинга, но не можем комментировать его источники.',news:'Агентство уклоняется от ответа о происхождении рейтинга',rep:-10,smi:-12,bud:+5,comment:'Частичное признание без извинений смягчает удар, но не устраняет проблему.',akos:'п. 5.6 АКОС — обязанность действовать от своего имени'},
+      {l:'В',type:'good',txt:'Это была ошибка нашего маркетингового отдела. Мы снимаем рейтинг с публикации и приносим извинения конкурентам.',news:'«Северный ветер» отзывает фейковый рейтинг и признаёт нарушение',rep:+5,smi:+18,bud:-8,comment:'Быстрое признание и действие сохраняют доверие СМИ. Это пример правильного кризисного реагирования.',akos:'п. 1.5 АКОС — правила добросовестной конкуренции'},
+    ]
+  },
+  {
+    j:2,
+    q:'Клиенты публично жалуются, что вы отвечаете на их претензии через несколько месяцев шаблонными сообщениями. Это ваша официальная политика работы с обратной связью?',
+    opts:[
+      {l:'А',type:'bad',txt:'Мы стремимся к высокому уровню сервиса. Иногда обработка запросов занимает время из-за большого объёма обращений.',news:'«Северный ветер» защищает практику задержки ответов «высоким спросом»',rep:-12,smi:-15,bud:+3,comment:'Оправдание задержек нагрузкой выглядит неубедительно и раздражает клиентов.',akos:'п. 2.2.3 АКОС — несоблюдение обязательств перед клиентами'},
+      {l:'Б',type:'gray',txt:'Мы усиливаем службу поддержки и сокращаем время ответа до 48 часов.',news:'«Северный ветер» обещает ускорить обработку жалоб клиентов',rep:+3,smi:+5,bud:-5,comment:'Конкретное обещание улучшения — хороший шаг. Теперь важно его выполнить.',akos:'п. 2.2.3 АКОС — обязательство соблюдать взятые на себя обязательства'},
+      {l:'В',type:'good',txt:'Вы правы, это неприемлемо. Мы уже назначили ответственного за каждое открытое обращение и отвечаем лично, не шаблонами.',news:'«Северный ветер» реформирует службу поддержки после публичной критики',rep:+12,smi:+10,bud:-8,comment:'Конкретные действия вместо обещаний — сильная антикризисная позиция.',akos:'п. 2.2.3 + п. 2.2.4 АКОС — прозрачность и соблюдение обязательств'},
+    ]
+  },
+  {
+    j:3,
+    q:'Блогер признался, что получил оплату за пост о вашем туре, который был оформлен как личные впечатления — без пометки «реклама». Кто несёт ответственность?',
+    opts:[
+      {l:'А',type:'bad',txt:'Блогер сам принимает решения о маркировке своего контента. Мы только предоставили тур для ознакомления.',news:'«Северный ветер» снимает с себя ответственность за скрытую рекламу',rep:-18,smi:-22,bud:+8,comment:'Перекладывание ответственности противоречит профессиональной этике и Кодексу АКОС.',akos:'п. 6.9 АКОС — агентство несёт ответственность за маркировку рекламного контента'},
+      {l:'Б',type:'gray',txt:'Наши договоры с блогерами теперь включают обязательную маркировку. Это новое требование рынка.',news:'Агентство меняет политику работы с блогерами после скандала',rep:-3,smi:+2,bud:0,comment:'Изменение политики без признания конкретной ошибки — половинчатый ответ.',akos:'п. 5.2 АКОС — обязательная маркировка рекламного контента'},
+      {l:'В',type:'good',txt:'Это нарушение, за которое мы несём совместную ответственность. Мы обязуемся маркировать все будущие партнёрства и готовы сотрудничать с ФАС.',news:'«Северный ветер» признаёт нарушение рекламного законодательства, обещает сотрудничество с регуляторами',rep:+8,smi:+16,bud:-12,comment:'Готовность сотрудничать с регуляторами демонстрирует зрелость и снижает риски.',akos:'п. 5.2 + п. 6.9 АКОС — прозрачность рекламных коммуникаций'},
+    ]
+  },
+  {
+    j:4,
+    q:'ФАС возбудила дело против вашего агентства по факту недобросовестной конкуренции. Вы готовы сотрудничать со следствием?',
+    opts:[
+      {l:'А',type:'bad',txt:'Мы считаем это решение политически мотивированным и будем его оспаривать в суде.',news:'«Северный ветер» обвиняет ФАС в предвзятости и готовится к судебной войне',rep:-22,smi:-18,bud:-15,comment:'Конфронтация с регулятором — опасная стратегия, которая наносит долгосрочный ущерб.',akos:'п. 1.5 АКОС — соблюдение правовых норм и добросовестная конкуренция'},
+      {l:'Б',type:'gray',txt:'Мы изучаем материалы дела и воздерживаемся от комментариев до получения полной картины.',news:'«Северный ветер» берёт паузу в связи с проверкой ФАС',rep:-5,smi:-5,bud:0,comment:'Нейтральная позиция безопасна краткосрочно, но не улучшает репутацию.',akos:'п. 5.3 АКОС — обязательство давать комментарии СМИ'},
+      {l:'В',type:'good',txt:'Да. Мы признаём, что ряд наших практик нуждается в пересмотре, и готовы полностью сотрудничать с ФАС.',news:'«Северный ветер» объявляет о готовности к диалогу с регулятором и внутреннем аудите',rep:+5,smi:+12,bud:-10,comment:'Сотрудничество с регулятором — единственная стратегия, снижающая долгосрочные риски.',akos:'п. 2.1 АКОС — принцип честности во всех профессиональных отношениях'},
+    ]
+  },
+  {
+    j:5,
+    q:'Экологи утверждают, что ваши туристические маршруты проходят через заповедную зону без необходимых разрешений и наносят ущерб экосистеме Арктики.',
+    opts:[
+      {l:'А',type:'bad',txt:'Наши маршруты полностью согласованы со всеми инстанциями. Экологи преувеличивают и лоббируют интересы конкурентов.',news:'«Северный ветер» обвиняет экологов в лоббизме, отрицает нарушения',rep:-20,smi:-15,bud:+5,comment:'Атака на критиков вместо ответа по существу усиливает общественное беспокойство.',akos:'п. 9.2 АКОС — социальная ответственность в экологических вопросах'},
+      {l:'Б',type:'gray',txt:'Мы проводим внутреннюю проверку маршрутов совместно с природоохранными организациями.',news:'«Северный ветер» инициирует экологический аудит маршрутов',rep:+3,smi:+8,bud:-5,comment:'Инициатива проверки — правильный шаг. Важно, чтобы он был реальным, а не имитационным.',akos:'п. 9.2 + п. 9.11 АКОС — достоверность экологических заявлений'},
+      {l:'В',type:'good',txt:'Мы временно приостанавливаем спорные маршруты до получения независимой экологической оценки.',news:'«Северный ветер» приостанавливает арктические маршруты ради экологической проверки',rep:+15,smi:+12,bud:-20,comment:'Решительный шаг, демонстрирующий реальную ответственность. Финансово затратно, но правильно.',akos:'п. 9.2 АКОС — недопустимость ущерба обществу ради интересов клиента'},
+    ]
+  },
+  {
+    j:6,
+    q:'Наш коллега получил от вашего юриста письмо с угрозой иска после публикации критического материала. Это ваша официальная позиция по работе со свободой прессы?',
+    opts:[
+      {l:'А',type:'bad',txt:'Наш юрист действовал самостоятельно. Если публикация содержала фактические ошибки, у нас есть право на защиту.',news:'«Северный ветер» защищает угрозы журналисту, ссылаясь на «право на защиту»',rep:-25,smi:-30,bud:+3,comment:'Атака на прессу — критическая ошибка. Журналистское сообщество консолидируется против агентства.',akos:'п. 3.2 АКОС — недопустимость давления на СМИ'},
+      {l:'Б',type:'gray',txt:'Это была личная инициатива сотрудника, которая не отражает позицию агентства.',news:'«Северный ветер» открещивается от угроз журналисту как от «личной инициативы»',rep:-8,smi:-10,bud:0,comment:'Снятие ответственности через «личную инициативу» звучит неубедительно и не устраняет репутационный ущерб.',akos:'п. 3.2 АКОС — агентство несёт ответственность за действия сотрудников'},
+      {l:'В',type:'good',txt:'Это была ошибка. Мы отзываем письмо, приносим журналисту публичные извинения и не поддерживаем давление на прессу.',news:'«Северный ветер» отзывает угрозы журналисту и публично извиняется',rep:+10,smi:+25,bud:-5,comment:'Публичные извинения и отзыв письма — единственный способ восстановить доверие СМИ.',akos:'п. 3.2 АКОС — уважение свободы журналистской деятельности'},
+    ]
+  },
+  {
+    j:7,
+    q:'Клиент судится с вами, утверждая, что условия тура кардинально отличались от договора. Это системная проблема или единичный случай?',
+    opts:[
+      {l:'А',type:'bad',txt:'Это единичный случай с проблемным клиентом. Наши договоры юридически безупречны.',news:'«Северный ветер» называет судящегося клиента «проблемным»',rep:-15,smi:-10,bud:+5,comment:'Публичная атака на клиента в суде — репутационная катастрофа. Это отпугивает других потенциальных клиентов.',akos:'п. 2.2.4 АКОС — прозрачность и уважение к клиентам'},
+      {l:'Б',type:'gray',txt:'Мы не комментируем текущие судебные процессы. Надеемся на мирное урегулирование.',news:'«Северный ветер» отказывается от комментариев по иску клиента',rep:-3,smi:0,bud:0,comment:'Стандартная юридическая позиция, но отсутствие комментария оставляет информационный вакуум.',akos:'п. 5.3 АКОС — обязательство предоставлять информацию СМИ'},
+      {l:'В',type:'good',txt:'Мы проводим аудит всех договоров. Если найдём системные расхождения — устраним их и предложим компенсацию.',news:'«Северный ветер» инициирует аудит договоров после иска клиента',rep:+8,smi:+6,bud:-10,comment:'Системный ответ на системную проблему — признак зрелого менеджмента.',akos:'п. 2.2.3 АКОС — соблюдение взятых на себя обязательств'},
+    ]
+  },
+  {
+    j:1,
+    q:'Независимый исследователь установил, что «эксперт Андрей Климов», которого вы цитируете в своих материалах, является вымышленным персонажем. Кто он на самом деле?',
+    opts:[
+      {l:'А',type:'bad',txt:'Андрей Климов — реальный эксперт, который предпочитает не раскрывать свою личность публично.',news:'«Северный ветер» настаивает на существовании вымышленного эксперта',rep:-22,smi:-28,bud:0,comment:'Ложь при наличии доказательств — путь к полной потере доверия. Журналисты опубликуют опровержение.',akos:'п. 5.5 АКОС — запрет на вымышленных экспертов'},
+      {l:'Б',type:'gray',txt:'Это псевдоним, который мы использовали для защиты эксперта от преследований.',news:'«Северный ветер» объясняет вымышленное имя «защитой эксперта»',rep:-10,smi:-14,bud:0,comment:'Надуманное объяснение снижает доверие, но менее разрушительно чем прямая ложь.',akos:'п. 5.5 + п. 5.6 АКОС — запрет на анонимный контент в интересах клиента'},
+      {l:'В',type:'good',txt:'Это был копирайтер нашего агентства. Мы признаём, что такой подход нарушает профессиональную этику, и отказываемся от него.',news:'«Северный ветер» признаёт создание фиктивного эксперта и меняет контент-политику',rep:+5,smi:+14,bud:-5,comment:'Признание и чёткое изменение политики — ответственный путь из скандала.',akos:'п. 5.5 АКОС — действовать под своим именем'},
+    ]
+  },
+  {
+    j:2,
+    q:'Подводя итог пресс-конференции: какова ваша главная стратегия на следующий год — и почему аудитория должна вам доверять?',
+    opts:[
+      {l:'А',type:'bad',txt:'Мы лучшее агентство на рынке. Наши показатели говорят сами за себя, а критика — это инструмент конкурентов.',news:'«Северный ветер» завершает кризисную пресс-конференцию самовосхвалением',rep:-10,smi:-15,bud:+8,comment:'Завершение конференции в защитной позиции закрепляет негативный образ.',akos:'п. 2.1 АКОС — честность как основа профессиональной деятельности'},
+      {l:'Б',type:'gray',txt:'Мы работаем над улучшением сервиса и открыты к диалогу с клиентами и СМИ.',news:'«Северный ветер» завершает пресс-конференцию обещанием перемен',rep:+3,smi:+5,bud:0,comment:'Нейтральное завершение — упущенная возможность восстановить доверие.',akos:'п. 2.2.4 АКОС — принцип открытости'},
+      {l:'В',type:'good',txt:'Мы допустили серьёзные ошибки. Наша стратегия — честность, а не имидж. Мы будем публиковать квартальные отчёты о выполнении обещаний.',news:'«Северный ветер» объявляет о переходе к политике радикальной прозрачности',rep:+18,smi:+20,bud:-12,comment:'Обязательство публичной отчётности — сильнейший сигнал о смене курса. Это запоминается.',akos:'п. 2.1 + п. 2.2.4 АКОС — честность и прозрачность как стратегия'},
+    ]
+  },
+];
+
+const ENDINGS=[
+  {min:85,emoji:'🏆',title:'Агентство года',stamp:'Агентство года!',stampColor:'#2ECC71',text:'Пресс-конференция прошла образцово. Ваши ответы демонстрировали честность, ответственность и профессионализм. СМИ высоко оценили открытость агентства. Доверие аудитории восстановлено — и укреплено.',},
+  {min:65,emoji:'👔',title:'Профессиональное управление',stamp:'Кризис пройден',stampColor:'#3498DB',text:'Вы справились с большинством вопросов достойно. Были ошибки, но вы их признавали. Агентство выходит из кризиса с сохранённой репутацией. Работа над ошибками продолжается.',},
+  {min:45,emoji:'⚖️',title:'Шаткое равновесие',stamp:'Под вопросом',stampColor:'#F5A623',text:'Смешанные результаты. Некоторые ответы были честными, другие — уклончивыми. Репутация агентства пострадала, но не разрушена. Нужны конкретные действия, а не слова.',},
+  {min:25,emoji:'📉',title:'Репутационный кризис',stamp:'Кризис!',stampColor:'#E8453C',text:'Пресс-конференция нанесла серьёзный ущерб. Уклонение от ответов и попытки манипуляций были замечены журналистами. Восстановление займёт годы.',},
+  {min:0,emoji:'💀',title:'Банкротство и скандал',stamp:'Провал',stampColor:'#8B0000',text:'Агентство разрушено. Ложь, атаки на прессу и отрицание очевидного привели к полной потере доверия. Ни одна компания не захочет работать с таким PR-агентством.',},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let G={
+  qIdx:0,
+  rep:70,smi:70,bud:70,
+  timer:20,trun:false,
+  chosen:null,revealed:false,
+  newsItems:[],
+  tickerTexts:[],
+};
+let TI=null;
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function go(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');window.scrollTo(0,0)}
+
+function clamp(v){return Math.max(0,Math.min(100,v))}
+
+function updateBars(){
+  const {rep,smi,bud}=G;
+  document.getElementById('v-rep').textContent=rep;
+  document.getElementById('v-smi').textContent=smi;
+  document.getElementById('v-bud').textContent=bud;
+  document.getElementById('b-rep').style.width=rep+'%';
+  document.getElementById('b-smi').style.width=smi+'%';
+  document.getElementById('b-bud').style.width=bud+'%';
+  const avg=(rep+smi+bud)/3;
+  const char=document.getElementById('tama-char');
+  const status=document.getElementById('tama-status');
+  if(avg>=70){char.textContent='🏢';char.className='tama-char happy';status.textContent='Агентство в порядке';}
+  else if(avg>=45){char.textContent='😰';char.className='tama-char';status.textContent='Напряжённая ситуация';}
+  else if(avg>=25){char.textContent='😱';char.className='tama-char sad';status.textContent='Кризис нарастает';}
+  else{char.textContent='💀';char.className='tama-char dead';status.textContent='Агентство разрушено';}
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────────
+function toggleT(){G.trun?pauseT():startT()}
+function startT(){
+  G.trun=true;document.getElementById('t-btn').textContent='⏸';
+  TI=setInterval(()=>{
+    G.timer--;
+    updTimerUI();
+    if(G.timer<=0){clearInterval(TI);G.trun=false;onTimeout();}
+  },1000);
+}
+function pauseT(){G.trun=false;clearInterval(TI);document.getElementById('t-btn').textContent='▶'}
+function updTimerUI(){
+  const arc=document.getElementById('timer-arc');
+  const txt=document.getElementById('timer-txt');
+  const pct=G.timer/20;
+  const circ=150.8;
+  if(arc)arc.style.strokeDashoffset=(circ*(1-pct)).toString();
+  const col=pct>.5?'var(--green)':pct>.25?'var(--amber)':'var(--red)';
+  if(arc)arc.style.stroke=col;
+  if(txt){txt.textContent=G.timer;txt.style.color=col;}
+}
+function onTimeout(){
+  if(!G.revealed&&G.chosen===null){
+    addNews('⏱ Пресс-секретарь не ответил на вопрос — пауза затягивается','bad');
+    G.rep=clamp(G.rep-5);G.smi=clamp(G.smi-8);
+    updateBars();
+    showResult(-1);
+  }
+}
+
+// ── GAME ──────────────────────────────────────────────────────────────────────
+function startGame(){
+  clearInterval(TI);
+  G={qIdx:0,rep:70,smi:70,bud:70,timer:20,trun:false,chosen:null,revealed:false,newsItems:[],tickerTexts:[]};
+  renderProg();
+  loadQ();
+  go('s-game');
+}
+
+function loadQ(){
+  clearInterval(TI);
+  G.timer=20;G.trun=false;G.chosen=null;G.revealed=false;
+  const q=QUESTIONS[G.qIdx];
+  document.getElementById('q-counter').textContent='Вопрос '+(G.qIdx+1)+' из 10';
+  document.getElementById('j-tag').textContent=JOURNALISTS[q.j];
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('result-box').style.display='none';
+  document.getElementById('t-btn').textContent='▶';
+  updTimerUI();
+
+  const ow=document.getElementById('opts-wrap');
+  ow.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt-btn';
+    b.innerHTML=`<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:rgba(232,69,60,.15);border:1px solid rgba(232,69,60,.3);font-size:11px;font-weight:800;color:var(--red);text-align:center;line-height:22px;flex-shrink:0;margin-right:10px">${o.l}</span>${o.txt}`;
+    b.onclick=()=>chooseOpt(i);
+    ow.appendChild(b);
+  });
+
+  renderProg();
+  updateBars();
+}
+
+function chooseOpt(idx){
+  if(G.chosen!==null)return;
+  if(!G.trun)startT();
+  G.chosen=idx;
+  pauseT();
+  showResult(idx);
+}
+
+function showResult(idx){
+  G.revealed=true;
+  const q=QUESTIONS[G.qIdx];
+  const btns=document.querySelectorAll('.opt-btn');
+
+  if(idx>=0){
+    const o=q.opts[idx];
+    G.rep=clamp(G.rep+o.rep);G.smi=clamp(G.smi+o.smi);G.bud=clamp(G.bud+o.bud);
+    updateBars();
+    btns.forEach((b,i)=>{
+      b.disabled=true;
+      if(i===idx){b.classList.add(o.type==='good'?'sel-good':o.type==='gray'?'sel-gray':'sel-bad');}
+    });
+    addNews(o.news,o.type);
+    document.getElementById('result-txt').textContent=o.comment;
+    document.getElementById('result-akos').textContent=o.akos;
+  } else {
+    btns.forEach(b=>b.disabled=true);
+    document.getElementById('result-txt').textContent='Молчание в кризисной ситуации воспринимается как косвенное признание вины.';
+    document.getElementById('result-akos').textContent='п. 5.3 АКОС — обязательство давать комментарии СМИ';
+  }
+
+  document.getElementById('result-box').style.display='block';
+  document.getElementById('next-btn').textContent=G.qIdx>=9?'Завершить брифинг →':'Следующий вопрос →';
+}
+
+function nextQ(){
+  if(G.qIdx>=9){showFinal();return;}
+  G.qIdx++;loadQ();
+}
+
+function addNews(text,type){
+  G.newsItems.unshift({text,type});
+  if(G.newsItems.length>8)G.newsItems.pop();
+  const feed=document.getElementById('news-feed');
+  if(!feed)return;
+  feed.innerHTML=G.newsItems.map(n=>`<div class="news-item ${n.type==='good'?'good':n.type==='gray'?'gray':''}">${n.text}</div>`).join('');
+  // update ticker
+  const ticker=document.getElementById('ticker-txt');
+  if(ticker)ticker.textContent=G.newsItems.map(n=>n.text).join(' · ')+' ·';
+}
+
+function renderProg(){
+  const p=document.getElementById('prog');
+  if(!p)return;
+  p.innerHTML=Array(10).fill(0).map((_,i)=>`<div class="prog-dot ${i<G.qIdx?'done':i===G.qIdx?'cur':''}"></div>`).join('');
+}
+
+function showFinal(){
+  clearInterval(TI);
+  const avg=Math.round((G.rep+G.smi+G.bud)/3);
+  const ending=ENDINGS.find(e=>avg>=e.min)||ENDINGS[ENDINGS.length-1];
+  document.getElementById('final-emoji').textContent=ending.emoji;
+  document.getElementById('final-title').textContent=ending.title;
+  document.getElementById('final-text').textContent=ending.text;
+  document.getElementById('f-rep').textContent=G.rep;
+  document.getElementById('f-smi').textContent=G.smi;
+  document.getElementById('f-bud').textContent=G.bud;
+  const stamp=document.getElementById('final-stamp');
+  stamp.textContent=ending.stamp;
+  stamp.style.border=`4px solid ${ending.stampColor}`;
+  stamp.style.color=ending.stampColor;
+  stamp.style.background=ending.stampColor+'15';
+  go('s-final');
+}
+</script>
+</body>
+</html>
+HTMLEOF
+echo "done"
